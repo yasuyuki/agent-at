@@ -26,13 +26,23 @@ func TestLinuxUnitEscapesLiteralSpecialCharacters(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"$$", "%%", `\\`, `\\\"`, `Environment="HOME=`} {
+	for _, want := range []string{"$$", "%%", `\\`, `\\\"`, `Environment="HOME=`, "\nWorkingDirectory=/tmp/d $e%%\\\"f\n"} {
 		if !strings.Contains(service, want) {
 			t.Fatalf("service missing %q: %s", want, service)
 		}
 	}
 	if !strings.Contains(timer, "OnCalendar=2026-09-15 20:04:03 UTC") || !strings.Contains(timer, "Persistent=false") || !strings.Contains(timer, "WakeSystem=false") {
 		t.Fatalf("timer = %s", timer)
+	}
+}
+
+func TestLinuxUnitRefusesUnrepresentableDirectory(t *testing.T) {
+	for _, directory := range []string{"/tmp/a\nExecStart=/bin/false", "/tmp/blank ", "/tmp/continued\\"} {
+		spec := linuxTestSpec()
+		spec.Directory = directory
+		if _, _, err := linuxUnitText(spec); err == nil {
+			t.Fatalf("accepted %q", directory)
+		}
 	}
 }
 

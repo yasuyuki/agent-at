@@ -39,5 +39,11 @@ func TestPersistentUnixSchedulerNative(t *testing.T) {
 	fake := filepath.Join(bin, "persist-agent")
 	nativeGoBuild(t, root, app, ".")
 	nativeGoBuild(t, root, fake, "./testdata/persist-agent")
+	t.Cleanup(func() {
+		if t.Failed() && runtime.GOOS == "linux" {
+			out, _ := exec.Command("journalctl", "--user", "--no-pager", "-n", "40").CombinedOutput()
+			t.Logf("user journal:\n%s", out)
+		}
+	})
 	nativePersistentJob(t, app, fake, runtime.GOOS+"/process-exit-only")
 }

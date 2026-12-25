@@ -91,7 +91,8 @@ func currentAccountName() (string, error) {
 }
 
 func protectedSecurityAttributes(sid string) (*syscall.SecurityAttributes, func(), error) {
-	sddl, err := syscall.UTF16PtrFromString("D:P(A;OICI;FA;;;" + sid + ")")
+	// An elevated administrator otherwise creates files owned by Administrators.
+	sddl, err := syscall.UTF16PtrFromString("O:" + sid + "D:P(A;OICI;FA;;;" + sid + ")")
 	if err != nil {
 		return nil, nil, err
 	}

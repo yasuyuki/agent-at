@@ -208,8 +208,10 @@ func validateTaskXML(definition string, spec taskSpec) error {
 	if len(trigger.child("Repetition")) != 0 || len(trigger.child("RandomDelay")) != 0 || len(trigger.child("EndBoundary")) != 0 {
 		return errors.New("task trigger contains a forbidden schedule change")
 	}
-	wantTime := spec.At.Format("2006-01-02T15:04:05Z07:00")
-	if got, ok := text(trigger, "StartBoundary"); !ok || got != wantTime {
+	// Task Scheduler rewrites the boundary to the PC's own offset, so compare
+	// the instant. RFC 3339 still refuses a boundary without an offset.
+	boundary, _ := text(trigger, "StartBoundary")
+	if got, err := time.Parse(time.RFC3339, boundary); err != nil || !got.Equal(spec.At.Truncate(time.Second)) {
 		return errors.New("task time differs")
 	}
 	if got, ok := taskValue(trigger, "Enabled", "true"); !ok || got != "true" {

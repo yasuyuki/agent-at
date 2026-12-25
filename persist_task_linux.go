@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -249,12 +250,15 @@ func linuxUnitText(spec taskSpec) (string, string, error) {
 	if !jobIDPattern.MatchString(spec.ID) || !linuxNumericID(spec.SID) || !filepath.IsAbs(spec.Executable) || !filepath.IsAbs(spec.Directory) || spec.At.IsZero() || !validSystemdText(spec.Executable) || !validSystemdText(spec.Directory) {
 		return "", "", errors.New("incomplete task specification")
 	}
+	if !representableSystemdPath(spec.Directory) {
+		return "", "", errors.New("systemd cannot use the agent-at directory: control characters, a trailing blank or a trailing backslash")
+	}
 	home, err := linuxHome()
 	if err != nil {
 		return "", "", err
 	}
 	serviceName := taskName(spec) + ".service"
-	service := "[Unit]\nDescription=agent-at persistent job " + spec.ID + "\n\n[Service]\nType=oneshot\nUMask=0077\nTimeoutStartSec=infinity\nKillMode=control-group\nEnvironment=" + systemdQuote("HOME="+home, false) + "\nWorkingDirectory=" + systemdDirectiveValue(spec.Directory) + "\nExecStart=" + systemdExecHelper + " -- " + systemdQuote(spec.Executable, true) + " --internal-persist " + spec.ID + "\n"
+	service := "[Unit]\nDescription=agent-at persistent job " + spec.ID + "\n\n[Service]\nType=oneshot\nUMask=0077\nTimeoutStartSec=infinity\nKillMode=control-group\nEnvironment=" + systemdQuote("HOME="+home, false) + "\nWorkingDirectory=" + systemdPath(spec.Directory) + "\nExecStart=" + systemdExecHelper + " -- " + systemdQuote(spec.Executable, true) + " --internal-persist " + spec.ID + "\n"
 	timer := "[Unit]\nDescription=agent-at persistent timer " + spec.ID + "\n\n[Timer]\nOnCalendar=" + spec.At.UTC().Format("2006-01-02 15:04:05 UTC") + "\nAccuracySec=1s\nPersistent=false\nWakeSystem=false\nUnit=" + serviceName + "\n\n[Install]\nWantedBy=timers.target\n"
 	return service, timer, nil
 }
@@ -313,24 +317,13 @@ func systemdQuote(value string, expandDollar bool) string {
 	return b.String()
 }
 
-// systemdDirectiveValue is for single-value directives such as
-// WorkingDirectory=.  Unlike ExecStart=, these do not use command-line quote
-// removal, so special bytes are encoded rather than surrounded by quotes.
-func systemdDirectiveValue(value string) string {
-	var b strings.Builder
-	for _, r := range value {
-		switch r {
-		case '%':
-			b.WriteString("%%")
-		case '\\', '"', '\'', ' ', '\t', '\n', '\r':
-			fmt.Fprintf(&b, "\\x%02x", r)
-		default:
-			if r < 0x20 || r == 0x7f {
-				fmt.Fprintf(&b, "\\x%02x", r)
-			} else {
-				b.WriteRune(r)
-			}
-		}
-	}
-	return b.String()
+// systemdPath writes a single-value path directive such as WorkingDirectory=.
+// systemd takes the rest of the line literally apart from % specifiers: quotes
+// and \x escapes would become part of the path.
+func systemdPath(value string) string { return strings.ReplaceAll(value, "%", "%%") }
+
+// representableSystemdPath refuses what that syntax cannot carry: controls, a
+// trailing blank that systemd strips, and a trailing line continuation.
+func representableSystemdPath(value string) bool {
+	return !strings.ContainsFunc(value, unicode.IsControl) && !strings.HasSuffix(value, "\\") && strings.TrimSpace(value) == value
 }

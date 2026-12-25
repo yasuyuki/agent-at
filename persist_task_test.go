@@ -207,6 +207,26 @@ func TestValidateTaskXMLRejectsScheduleAndSettingsChanges(t *testing.T) {
 	}
 }
 
+func TestValidateTaskXMLComparesTheScheduledInstant(t *testing.T) {
+	spec := testTaskSpec()
+	xmlText, err := taskXML(spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	registered := spec.At.Format(time.RFC3339)
+	for boundary, ok := range map[string]bool{
+		spec.At.UTC().Format(time.RFC3339):                 true,
+		spec.At.UTC().Format("2006-01-02T15:04:05-07:00"):  true,
+		spec.At.Add(time.Second).Format(time.RFC3339):      false,
+		strings.TrimSuffix(registered, "+09:00"):           false,
+		strings.Replace(registered, "+09:00", "+08:00", 1): false,
+	} {
+		if err := validateTaskXML(strings.Replace(xmlText, registered, boundary, 1), spec); (err == nil) != ok {
+			t.Fatalf("boundary %s: %v", boundary, err)
+		}
+	}
+}
+
 func TestValidateTaskXMLPreservesPathWhitespace(t *testing.T) {
 	spec := testTaskSpec()
 	xmlText, err := taskXML(spec)
