@@ -132,6 +132,8 @@ type jobResult struct {
 	Finished time.Time `json:"finished"`
 	ExitCode int       `json:"exit_code"`
 	Kind     string    `json:"kind"`
+	// SessionID is omitted when unknown, not saved by the CLI, or not started.
+	SessionID string `json:"session_id,omitempty"`
 }
 
 type jobStore struct {
@@ -260,7 +262,7 @@ func (s jobStore) register(o options, env []string) (persistentJob, error) {
 	}
 	// Validate argv/shim limits without starting a CLI. No temporary cwd is
 	// retained, and no authentication or model request occurs on registration.
-	args := agentArgs(o, "-")
+	args := agentArgs(assignSession(o), "-")
 	if o.Wake {
 		args = wakeArgs(o)
 	}
@@ -360,7 +362,11 @@ func (s jobStore) execute(id string, now time.Time, launch func(persistentJob, i
 		var stderr *os.File
 		stderr, err = os.OpenFile(filepath.Join(dir, "stderr.log"), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 		if err == nil {
+			j.Request = assignSession(j.Request)
 			result.ExitCode, result.Kind = launch(j, stdout, stderr)
+			if result.Kind != "launch_failed" {
+				result.SessionID = launchedSession(j.Request, stderr.Name())
+			}
 			err = errors.Join(stdout.Sync(), stderr.Sync(), stderr.Close())
 		}
 		err = errors.Join(err, stdout.Close())

@@ -49,6 +49,12 @@ exit 0は**登録成功**で、要求の実行成功ではありません。登�
 無選別に公開しないでください。開始記録後に停止し結果が残らなければ「開始済み／結果不明」
 とし、自動再送しません。モデル側のexactly-once受付は保証せず、CLI内部の通信retryとも別です。
 
+v0.4.0より後のビルドは、`result.json` に `session_id` を記録します。予約が作った会話を開いたり、
+`--resume` で続けたりできます。Claudeではagent-atがCLIへ `--session-id` で渡したID、または
+`--resume` に指定したID、Codexでは `stderr.log` の見出しにあるIDです。失敗した実行では、CLIが
+会話を保存していないIDが残ることがあります。会話を保存しないwake、CLIを起動できなかった場合、
+CodexがIDを表示しなかった場合は、この項目を省きます。
+
 prompt-fileは登録時の内容を固定します。agent-at自身、選択CLI、必要な作業先／add-dirは
 元の絶対pathに保持してください。exeの自己コピーはしません。保存する環境はPATHと
 HOME、USERPROFILE、CODEX_HOME、CLAUDE_CONFIG_DIR、ANTHROPIC_CONFIG_DIR、

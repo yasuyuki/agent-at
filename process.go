@@ -30,6 +30,9 @@ func agentArgs(o options, prompt string) []string {
 		if o.Resume != "" {
 			args = append(args, "--resume="+o.Resume)
 		}
+		if o.SessionID != "" {
+			args = append(args, "--session-id", o.SessionID)
+		}
 		args = append(args, "--")
 		// Claude print mode reads stdin when there is no positional prompt.
 		// A literal "-" would become part of the user's request.

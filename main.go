@@ -41,6 +41,8 @@ type options struct {
 	Logon       string
 	List        bool
 	Remove      string
+	// SessionID is chosen for each launch and never saved with a request.
+	SessionID string `json:"-"`
 }
 
 func parseOptions(args []string, now time.Time, out io.Writer) (options, error) {

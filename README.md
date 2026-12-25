@@ -76,6 +76,14 @@ without a result means **started / result unknown**, even after a crash; it is
 never automatically resent. This is not exactly-once model-service acceptance,
 and does not control the CLI's internal network retries.
 
+Builds after v0.4.0 add `session_id` to `result.json`, so you can open the
+conversation a job created or continue it with `--resume`. For Claude it is the
+ID agent-at passed with `--session-id`, or the one given to `--resume`; for Codex
+it is the ID in the header of `stderr.log`. A failed run can carry an ID whose
+conversation the CLI never saved. The field is absent for wake requests, which
+save no conversation, when the CLI could not be started, and when Codex printed
+no ID.
+
 Prompt-file content is frozen at registration. Keep agent-at, the selected
 CLI and required working/additional directories at their original absolute
 paths until execution. There is no executable self-copy. Only PATH and
