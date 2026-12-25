@@ -1,5 +1,14 @@
 # Verification and remaining acceptance
 
+## v0.4.0 release — 2026-12-25
+
+The user requested publication after reviewing the results and limits below. The
+executables are built with Go 1.27.1, `CGO_ENABLED=0`, `-trimpath
+-buildvcs=false`, and packaged as in v0.3.0. The release commit passed the full
+CI workflow before it was tagged. The Windows executable from the published ZIP
+was started; the other binaries were not run after packaging. Unsigned and
+not-notarized status is unchanged.
+
 ## v0.3.0 release — 2026-09-16
 
 The user explicitly requested v0.3.0 after reviewing the native limitations.
@@ -131,7 +140,7 @@ go test -count=1 -v -run WakeCodexWire .
 Claude's safe mode reported no installed plugins, hooks or skill folders and no
 claude.ai connectors. Its own built-in plugins still load.
 
-## Signed-out Windows execution: --logon password (unreleased)
+## Signed-out Windows execution: --logon password (v0.4.0)
 
 Registering a job with `--logon interactive`, the default, keeps the released
 `InteractiveToken` contract unchanged. `--logon password` registers the same

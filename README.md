@@ -3,10 +3,10 @@
 Run an installed, authenticated coding agent once at a local time. The timer needs no
 external runtime. Windows 10/11 x64 is the primary target; Linux and macOS binaries are also available. [日本語](README.ja.md)
 
-**v0.3.0** — persistent reservations on Windows, Linux and macOS, plus minimal
-one-shot wake requests for Codex and Claude Code.
+**v0.4.0** — one-time reservations on Windows, Linux and macOS, including
+signed-out execution on Windows, plus minimal wake requests for Codex and Claude Code.
 Download platform binaries, source and SHA-256 checksums from the
-[release page](https://github.com/yasuyuki/agent-at/releases/tag/v0.3.0).
+[release page](https://github.com/yasuyuki/agent-at/releases/tag/v0.4.0).
 Windows x64 uses `dist/agent-at.exe`; Linux x64 and macOS Intel/Apple Silicon
 archives contain `dist/agent-at`. Extract the archive before use and keep its
 location stable while reservations exist. macOS binaries are not Developer ID signed or notarized; CI runs scheduled jobs on an Intel Mac; Apple Silicon and Keychain access remain unverified.
@@ -90,7 +90,7 @@ an API/provider fallback. The default logon mode needs no Windows
 password, elevation or new service; Task Scheduler permission and working CLI
 authentication/network access are prerequisites. Unsupported saved schemas are preserved and rejected.
 
-### Signed-out execution on Windows (unreleased)
+### Signed-out execution on Windows (v0.4.0)
 
 ```powershell
 .\dist\agent-at.exe --persist --logon password --at 23:30 --prompt-file .\request.txt

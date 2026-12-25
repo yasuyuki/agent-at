@@ -1,23 +1,41 @@
-# agent-at v0.3.0
+# agent-at v0.4.0
 
-Keep one-time Codex or Claude Code reservations after the terminal closes, or
-send a minimal wake request at a chosen time.
+Reservations can now run on Windows while you are signed out, and three defects
+that stopped v0.3.0 reservations are fixed.
 
 ## Changes
 
-- `--persist` saves a headless reservation and exits. Supports normal requests,
-  `--resume`, and `--wake` through Windows Task Scheduler, Linux systemd user
-  timers, or macOS LaunchAgents.
-- `--list` shows reservations and saved results. `--remove JOB_ID` cancels an
-  unstarted reservation or removes completed logs/results, refusing active work.
-- `--wake` sends one minimal request with optional `--wake-text`, `--model`, and
-  `--wake-timeout`. It suppresses development context/tools and uses existing
-  subscription authentication; it does not bypass usage limits or prove a quota reset.
-- macOS wake checks Claude.ai subscription metadata or Codex ChatGPT file/native
-  keyring authentication through the installed CLI. No Keychain secrets are exported.
-- Fixed requests, private stdout/stderr/results, duplicate-start protection and
-  wake timeout/descendant cleanup are shared across platforms.
-- Existing foreground timers, interactive requests and session resume remain available.
+- `--persist --logon password` runs a Windows job while its account is signed
+  out, for example after a restart that stops at the sign-in screen. Registration
+  asks for the Windows password once on the console and tries the logon, so a
+  wrong password or a missing "Log on as a batch job" right is reported at once.
+  Task Scheduler stores the password; agent-at does not. The default
+  `--logon interactive` is unchanged.
+- Codex wake requests are smaller on current Codex versions. Codex 0.179.0 adds
+  subagent, image, sleep, permission and environment context by default; wake
+  turns it off, cutting the measured request body from 23306 to 13648 bytes.
+
+## Fixes
+
+- **Linux:** a reservation registered but never ran when the folder holding
+  agent-at had a space or similar character in its path.
+- **Windows:** every reservation was refused in an elevated administrator
+  terminal.
+- **Windows:** registration could report a failure when Task Scheduler returned
+  the start time in another notation or offset, for example on a PC set to UTC.
+
+## Upgrading from v0.3.0
+
+- Existing reservations keep working if you replace the executable at the same
+  path. On Linux, first remove a reservation affected by the path defect with
+  v0.3.0, because v0.4.0 does not recognize its unit file.
+- If Windows still reports that a directory owner is not the current user, an
+  elevated v0.3.0 run left `%LOCALAPPDATA%\agent-at` behind. It holds no usable
+  reservations; delete that folder and register again.
+- Changing the Windows password silently stops jobs registered with
+  `--logon password`. Register them again after a change.
+- Wake is verified with Codex 0.179.0 and Claude Code 2.1.355. An older Codex
+  without the required options fails instead of loading normal settings.
 
 ## Downloads
 
@@ -38,21 +56,17 @@ unsigned; macOS binaries are not Developer ID signed or notarized.
 
 ## Scheduling conditions and verification limits
 
-Windows requires the same signed-in user and an awake PC at the scheduled time;
-there is no catch-up after power-off, sleep or sign-out. Linux requires a running
-systemd user manager; it does not enable linger and may deliver calendar timers
-late after suspend. macOS requires a GUI login domain; its minute-based calendar
-trigger checks the saved year/seconds, may catch up at login/resume within that
-year, and requires an unchanged system timezone. No custom daemon or automatic
-retry is added. Registration success is distinct from model-request success.
+The PC must be awake at the scheduled time. Windows does not catch up after
+power-off or sleep. Linux needs a running systemd user manager and may deliver
+late after suspend. macOS needs a GUI login domain and an unchanged time zone,
+and may catch up at login or resume within the same year.
 
-Linux tests, race and vet, Windows/Darwin cross-checks and all four builds pass.
-Windows native registration/execution/cleanup and a minimal Claude wake passed
-on the `f9d96de` ancestor. **Native Linux persistent-timer execution and native
-macOS scheduling/Keychain behavior remain unverified.** Whole-terminal closure,
-reboot/login/lock/suspend and other listed cases remain open. Cross-compilation
-is not native execution; this release preserves those limitations explicitly.
+CI runs real one-time jobs with a local stand-in agent in Windows Task Scheduler,
+a Linux systemd user manager and launchd on an Intel Mac, and runs signed-out
+Windows jobs as an account that has never signed in. Not verified: a PC restart
+before the scheduled time, a locked screen, suspend, Apple Silicon, macOS
+Keychain access, and Microsoft or domain accounts with `--logon password`.
 
-See the [English README](https://github.com/yasuyuki/agent-at/blob/v0.3.0/README.md),
-[Japanese README](https://github.com/yasuyuki/agent-at/blob/v0.3.0/README.ja.md), and
-[verification record](https://github.com/yasuyuki/agent-at/blob/v0.3.0/docs/VERIFICATION.md).
+See the [English README](https://github.com/yasuyuki/agent-at/blob/v0.4.0/README.md),
+[Japanese README](https://github.com/yasuyuki/agent-at/blob/v0.4.0/README.ja.md), and
+[verification record](https://github.com/yasuyuki/agent-at/blob/v0.4.0/docs/VERIFICATION.md).

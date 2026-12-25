@@ -1,6 +1,6 @@
 # agent-at
 
-**v0.3.0** を公開しています。[ダウンロードとSHA-256](https://github.com/yasuyuki/agent-at/releases/tag/v0.3.0)。
+**v0.4.0** を公開しています。[ダウンロードとSHA-256](https://github.com/yasuyuki/agent-at/releases/tag/v0.4.0)。
 Windows x64、Linux x64、Mac Intel／Apple Silicon向け。展開後はWindowsの `dist/agent-at.exe`、
 Linux／Macの `dist/agent-at` を使います。予約実行はCIのIntel Macで確認し、Apple SiliconとKeychainは未検証です。MacバイナリはDeveloper ID未署名・未公証です。
 予約がある間は実行ファイルの場所を変えないでください。
@@ -75,7 +75,7 @@ Claude のヘッドレス予約実行と同一会話の再開は Linux の実 CL
 Claude の対話型と Windows 実画面の動作は未確認です。
 
 
-### Windowsで未サインインでも実行する（未リリース）
+### Windowsで未サインインでも実行する（v0.4.0）
 
 ```powershell
 .\dist\agent-at.exe --persist --logon password --at 23:30 --prompt-file .\request.txt
