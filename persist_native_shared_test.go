@@ -102,25 +102,8 @@ func nativePersistentJob(t *testing.T, app, agent, label string) {
 		t.Fatalf("fake agent ran during registration: %v", err)
 	}
 
+	waitNativeResult(t, jobDir)
 	resultPath := filepath.Join(jobDir, "result.json")
-	deadline := time.Now().Add(90 * time.Second)
-	for {
-		if _, err := os.Stat(resultPath); err == nil {
-			// result.json is exclusive-written while the lifecycle lock remains
-			// held. Wait for release before reading or invoking the duplicate.
-			if release, lockErr := lockJob(jobDir); lockErr == nil {
-				release()
-				break
-			}
-		} else if !os.IsNotExist(err) {
-			t.Fatal(err)
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("scheduled result did not arrive before %s", deadline.Format(time.RFC3339))
-		}
-		time.Sleep(250 * time.Millisecond)
-	}
-
 	var result jobResult
 	if err := readJSON(resultPath, &result); err != nil {
 		t.Fatal(err)
@@ -167,4 +150,26 @@ func nativePersistentJob(t *testing.T, app, agent, label string) {
 		t.Fatalf("--remove retained private job: %v", err)
 	}
 	fmt.Fprintf(os.Stderr, "native persist %s job %s exercised process-exit-only scheduler execution\n", label, id)
+}
+
+func waitNativeResult(t *testing.T, jobDir string) {
+	t.Helper()
+	resultPath := filepath.Join(jobDir, "result.json")
+	deadline := time.Now().Add(90 * time.Second)
+	for {
+		if _, err := os.Stat(resultPath); err == nil {
+			// result.json is exclusive-written while the lifecycle lock remains
+			// held. Wait for release before reading or invoking the duplicate.
+			if release, lockErr := lockJob(jobDir); lockErr == nil {
+				release()
+				break
+			}
+		} else if !os.IsNotExist(err) {
+			t.Fatal(err)
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("scheduled result did not arrive before %s", deadline.Format(time.RFC3339))
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
 }

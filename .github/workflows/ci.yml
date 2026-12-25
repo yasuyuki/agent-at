@@ -1,0 +1,101 @@
+name: ci
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  GO_VERSION: "1.27.1"
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: go.mod
+      - run: go vet ./...
+      - run: go test -race ./...
+
+  # Real one-time jobs in the runner's own Task Scheduler, systemd user manager
+  # and launchd domain. The agent is a local fixture; no AI service is called.
+  native:
+    name: native scheduler (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: go.mod
+      - name: start the systemd user manager
+        if: runner.os == 'Linux'
+        run: |
+          sudo loginctl enable-linger "$USER"
+          echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
+      - run: go test -count=1 -v -run "Native$" .
+        env:
+          AGENT_AT_PERSIST_NATIVE: "1"
+
+  # A local account that has never signed in runs the password-logon test from a
+  # batch task, so nothing on the machine gives its jobs an interactive session.
+  signed-out-windows:
+    name: signed-out Windows
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: go.mod
+      - shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          go test -c -o native.test.exe .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $password = 'aA1!' + [guid]::NewGuid().ToString('N')
+          Write-Output "::add-mask::$password"
+          $secure = ConvertTo-SecureString $password -AsPlainText -Force
+          New-LocalUser agent-at-ci -Password $secure | Out-Null
+          Add-LocalGroupMember Users agent-at-ci -ErrorAction SilentlyContinue
+
+          $env:AGENT_AT_NATIVE_DENIED_ACCOUNT = "$env:COMPUTERNAME\agent-at-ci"
+          $env:AGENT_AT_NATIVE_DENIED_PASSWORD = $password
+          ./native.test.exe '-test.run=^TestBatchLogonRightNative$' '-test.v'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+          # Performance Log Users holds the batch logon right without administration.
+          Add-LocalGroupMember 'Performance Log Users' agent-at-ci
+          $work = New-Item -ItemType Directory C:\agent-at-ci
+          icacls $work /grant 'agent-at-ci:(OI)(CI)F' | Out-Null
+          @(
+            '@echo off'
+            "cd /d `"$PWD`""
+            "set `"PATH=$env:PATH`""
+            'set "GOFLAGS=-buildvcs=false"'
+            "set `"AGENT_AT_NATIVE_DISPOSABLE_PASSWORD=$password`""
+            "native.test.exe -test.run=^^TestPersistentPasswordLogonNative$ -test.v > $work\log.txt 2>&1"
+            "echo %ERRORLEVEL%> $work\exit.txt"
+          ) | Set-Content "$work\run.cmd" -Encoding ascii
+          $action = New-ScheduledTaskAction -Execute cmd.exe -Argument "/d /c $work\run.cmd"
+          Register-ScheduledTask agent-at-ci -Action $action -User "$env:COMPUTERNAME\agent-at-ci" -Password $password | Out-Null
+          Start-ScheduledTask agent-at-ci
+          $deadline = (Get-Date).AddMinutes(5)
+          while (-not (Test-Path "$work\exit.txt") -and (Get-Date) -lt $deadline) { Start-Sleep 1 }
+          if (Test-Path "$work\log.txt") { Get-Content "$work\log.txt" }
+          Get-ScheduledTaskInfo agent-at-ci | Format-List LastRunTime, LastTaskResult
+          if (-not (Test-Path "$work\exit.txt")) { throw 'the signed-out test did not finish' }
+          $log = Get-Content "$work\log.txt" -Raw
+          if ((Get-Content "$work\exit.txt").Trim() -ne '0' -or $log -notmatch '--- PASS: TestPersistentPasswordLogonNative') { throw 'the signed-out test failed' }

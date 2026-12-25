@@ -30,7 +30,7 @@ func TestDarwinSubscriptionStatus(t *testing.T) {
 			home := t.TempDir()
 			o := options{Agent: tc.agent}
 			cmd := exec.Command("fake", wakeArgs(o)...)
-			cmd.Env = []string{"HOME=" + home}
+			cmd.Env = []string{"HOME=" + home, "APPDATA=" + home}
 			err := authorizeDarwinWake(o, cmd, func(args []string) ([]byte, error) {
 				want := []string{"--safe-mode", "--setting-sources", "", "auth", "status", "--json"}
 				if tc.agent == "codex" {

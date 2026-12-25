@@ -38,6 +38,8 @@ try {
 
 type windowsTaskScheduler struct {
 	run func(taskRequest) (string, error)
+	// verifyLogon proves the credential and the batch logon right first.
+	verifyLogon func(account, password string) error
 }
 
 // taskRequest is the structured stdin contract with the PowerShell helper. A
@@ -77,7 +79,9 @@ func (e *taskSchedulerError) Error() string {
 	return fmt.Sprintf("Task Scheduler HRESULT 0x%08x: %s", e.HRESULT, e.Message)
 }
 
-func newTaskScheduler() taskScheduler { return windowsTaskScheduler{run: runTaskPowerShell} }
+func newTaskScheduler() taskScheduler {
+	return windowsTaskScheduler{run: runTaskPowerShell, verifyLogon: verifyBatchLogon}
+}
 
 func (s windowsTaskScheduler) Create(spec taskSpec) error {
 	xmlText, err := taskXML(spec)
@@ -94,6 +98,9 @@ func (s windowsTaskScheduler) Create(spec taskSpec) error {
 		account, accountErr := currentAccountName()
 		if accountErr != nil {
 			return &taskCreateError{Err: fmt.Errorf("resolve this account name: %w", accountErr)}
+		}
+		if err := s.verifyLogon(account, spec.Password); err != nil {
+			return &taskCreateError{Err: err}
 		}
 		request.User, request.Password, request.LogonType = account, spec.Password, taskLogonPassword
 	} else if spec.Password != "" {

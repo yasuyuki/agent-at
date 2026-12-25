@@ -17,7 +17,7 @@ func TestPersistentTaskSchedulerNative(t *testing.T) {
 		t.Skip("set AGENT_AT_PERSIST_NATIVE=1 to run the Windows Task Scheduler integration test")
 	}
 	root := nativeRepositoryRoot(t)
-	bin, err := os.MkdirTemp("", "agent-at-native-")
+	bin, err := os.MkdirTemp("", "agent-at-native-空白 $%&-")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,6 +36,7 @@ func TestPersistentTaskSchedulerNative(t *testing.T) {
 	nativeGoBuild(t, root, fake, "./testdata/persist-agent")
 
 	t.Run("exe/process-exit-only", func(t *testing.T) {
+		t.Parallel()
 		nativePersistentJob(t, app, fake, "exe")
 	})
 
@@ -44,6 +45,7 @@ func TestPersistentTaskSchedulerNative(t *testing.T) {
 		return
 	}
 	t.Run("cmd", func(t *testing.T) {
+		t.Parallel()
 		dir, err := os.MkdirTemp(bin, "cmd-")
 		if err != nil {
 			t.Fatal(err)

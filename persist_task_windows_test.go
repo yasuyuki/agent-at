@@ -67,11 +67,19 @@ func TestCreateSendsACredentialOnlyForPasswordLogon(t *testing.T) {
 	if err := s.Create(spec); err == nil {
 		t.Fatal("accepted a password for an interactive job")
 	}
+	verified := errors.New("logon refused")
+	s.verifyLogon = func(string, string) error { return verified }
 	spec.Logon, spec.Password = logonPassword, ""
 	if err := s.Create(spec); err == nil {
 		t.Fatal("registered a password job without a password")
 	}
 	spec.Password = "typed at the console"
+	request = taskRequest{}
+	var createErr *taskCreateError
+	if err := s.Create(spec); !errors.As(err, &createErr) || createErr.Uncertain || request.Operation != "" {
+		t.Fatalf("refused logon reached the scheduler: %v", err)
+	}
+	verified = nil
 	if err := s.Create(spec); err != nil {
 		t.Fatal(err)
 	}
