@@ -122,9 +122,9 @@ wakeは専用の一時cwdで常にheadless実行し、JSON文字列で区切っ�
 最小要求でも使用量が発生します。成功表示は要求の完了であり、5時間・週間枠の開始・リセット・
 起点移動を保証しません。送信後のtimeoutも消費ゼロの証拠ではありません。
 
-対象の起動方針はCodex **0.154.0**、Claude Code **2.1.268**で確認しています。
+対象の起動方針はCodex **0.179.0**、Claude Code **2.1.355**で確認しています。
 必要なflagがない旧版では、通常設定へ戻さず失敗します。Codexはignore-user-config、read-only、
-approval neverとし、ツール・hooks・memory・plugins／Apps・Web検索・スキルcatalog注入・同梱
+approval neverとし、サブエージェント・任意ツール・hooks・memory・plugins／Apps・Web検索・スキルcatalog注入・同梱
 スキルを停止します。Claudeはsafe mode、空setting sources／tools、1turnを指定します。
 Claudeはnonessential trafficも停止し、セッション名の補助推論を省きます。
 両者とも長い開発指示を短い固定指示へ置換し、同じモデルのlow effortを選びます。

@@ -187,10 +187,10 @@ Completion does not prove a five-hour/weekly allowance started, reset or moved;
 a timeout after sending does not prove zero consumption.
 
 Use installed vendor CLIs with their existing subscription authentication.
-Wake's policy targets Codex **0.154.0** and Claude Code **2.1.268**; older versions
+Wake's policy targets Codex **0.179.0** and Claude Code **2.1.355**; older versions
 missing these flags fail without falling back to normal settings. Codex uses
-`--ignore-user-config`, read-only sandbox, approval `never`, disabled tools,
-hooks, memory, plugins/Apps, web search, skill catalog injection and bundled
+`--ignore-user-config`, read-only sandbox, approval `never`, disabled subagents,
+optional tools, hooks, memory, plugins/Apps, web search, skill catalog injection and bundled
 skills. Claude uses safe mode, empty setting sources/tools and one turn.
 Claude also disables nonessential traffic, including session-title inference.
 Both replace the development instructions with a short fixed instruction and

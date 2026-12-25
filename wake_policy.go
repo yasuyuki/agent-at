@@ -7,7 +7,7 @@ func wakeArgs(o options) []string {
 	if o.Agent == "claude" {
 		args = []string{"--print", "--safe-mode", "--setting-sources", "", "--tools", "", "--max-turns", "1", "--no-session-persistence", "--output-format", "text", "--system-prompt", wakeInstructions, "--effort", "low"}
 	} else {
-		args = []string{"exec", "--ignore-user-config", "--ephemeral", "--skip-git-repo-check", "--sandbox", "read-only"}
+		args = []string{"exec", "--ignore-user-config", "--ephemeral", "--skip-git-repo-check", "--sandbox", "read-only", "--no-subagents"}
 		// TOML literal strings also preserve the existing .cmd shim's strict
 		// prohibition on double quotes in arguments. The instruction path is
 		// relative to the isolated cwd, not to the user's configuration home.
@@ -19,7 +19,9 @@ func wakeArgs(o options) []string {
 			"features.skill_mcp_dependency_install=false", "features.skill_search=false",
 			"features.hooks=false", "features.memories=false",
 			"features.shell_tool=false", "features.unified_exec=false", "features.shell_snapshot=false",
-			"features.multi_agent=false", "features.goals=false",
+			"features.goals=false",
+			"features.image_generation=false", "features.view_image=false", "features.sleep_tool=false",
+			"include_permissions_instructions=false", "include_environment_context=false",
 			"features.plugins=false", "features.apps=false", "features.remote_plugin=false",
 			"web_search='disabled'", "model_instructions_file='instructions.txt'",
 			"model_reasoning_effort='low'", "history.persistence='none'",

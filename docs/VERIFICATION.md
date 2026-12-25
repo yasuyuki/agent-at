@@ -98,6 +98,39 @@ Primary platform references: [systemd timer manual](https://github.com/systemd/s
 [Apple LaunchAgents](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/CreatingLaunchdJobs.html).
 
 
+## Wake on Codex 0.179.0 and Claude Code 2.1.355 — 2026-12-25
+
+One real request per run on Windows, with existing subscription file
+authentication and clean CLI default models.
+
+| Observation | Codex, earlier policy | Codex, current policy | Claude |
+| --- | --- | --- | --- |
+| Path | `TestWakeLive` | `--persist --wake` through Task Scheduler | `TestWakeLive` |
+| Model | gpt-6.3-astra | gpt-6.3-astra | claude-opus-5-6 |
+| Reply / exit | `ok` / 0 | `ok` / 0 | `ok` / 0 |
+| Launch to exit | 4.114 s | 4.390 s | 1.32 s |
+| Tokens | 13682 input + 5 output, none cached | 8322 "tokens used" | 666 input + 4 output |
+
+The Codex counters come from different output modes: the "tokens used" line may
+leave out cached input, so the request size below is the like-for-like measure.
+
+Codex 0.179.0 kept subagent instructions and tools despite
+`features.multi_agent=false`, and added image, sleep, permission and environment
+context. `TestWakeCodexWire` runs the installed CLI with the real wake arguments
+against a loopback server and an empty home, and reads the body it sends: 23306
+bytes with the earlier policy, 13648 now. Of those, 11429 are the code-mode tool
+definitions that the model's catalog entry requires; no tested setting removed
+them. The account's own tools are not visible in this check. Repeat it after a
+Codex update, without an account or usage:
+
+```powershell
+$env:AGENT_AT_WIRE_CODEX = "<path to codex.exe>"; $env:AGENT_AT_WIRE_MODEL = "gpt-6.3-astra"
+go test -count=1 -v -run WakeCodexWire .
+```
+
+Claude's safe mode reported no installed plugins, hooks or skill folders and no
+claude.ai connectors. Its own built-in plugins still load.
+
 ## Signed-out Windows execution: --logon password (unreleased)
 
 Registering a job with `--logon interactive`, the default, keeps the released
