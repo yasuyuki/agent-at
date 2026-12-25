@@ -1,6 +1,6 @@
 # agent-at
 
-**v0.4.0** を公開しています。[ダウンロードとSHA-256](https://github.com/yasuyuki/agent-at/releases/tag/v0.4.0)。
+**v0.5.0** を公開しています。[ダウンロードとSHA-256](https://github.com/yasuyuki/agent-at/releases/tag/v0.5.0)。
 Windows x64、Linux x64、Mac Intel／Apple Silicon向け。展開後はWindowsの `dist/agent-at.exe`、
 Linux／Macの `dist/agent-at` を使います。予約実行はCIのIntel Macで確認し、Apple SiliconとKeychainは未検証です。MacバイナリはDeveloper ID未署名・未公証です。
 予約がある間は実行ファイルの場所を変えないでください。
@@ -49,7 +49,7 @@ exit 0は**登録成功**で、要求の実行成功ではありません。登�
 無選別に公開しないでください。開始記録後に停止し結果が残らなければ「開始済み／結果不明」
 とし、自動再送しません。モデル側のexactly-once受付は保証せず、CLI内部の通信retryとも別です。
 
-v0.4.0より後のビルドは、`result.json` に `session_id` を記録します。予約が作った会話を開いたり、
+v0.5.0から、`result.json` に `session_id` を記録します。予約が作った会話を開いたり、
 `--resume` で続けたりできます。Claudeではagent-atがCLIへ `--session-id` で渡したID、または
 `--resume` に指定したID、Codexでは `stderr.log` の見出しにあるIDです。失敗した実行では、CLIが
 会話を保存していないIDが残ることがあります。会話を保存しないwake、CLIを起動できなかった場合、

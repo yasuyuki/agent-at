@@ -1,5 +1,19 @@
 # Verification and remaining acceptance
 
+## v0.5.0 release — 2026-12-25
+
+The user requested publication. The executables are built and packaged as in
+v0.4.0, and the release commit passed the full CI workflow before it was tagged.
+The only behavior change is `session_id` in `result.json`
+([Issue #8](https://github.com/yasuyuki/agent-at/issues/8)).
+
+It was checked on Windows 11 with real jobs in Task Scheduler, Claude Code
+2.1.355 and Codex 0.179.0. The recorded ID matched the conversation the CLI had
+saved, and a second job with `--resume` and that ID continued it. The same check
+failed with v0.3.0, which records no ID. The steps are in
+[verify-agent-at](https://github.com/yasuyuki/agent-rules/blob/main/skills/verify-agent-at/SKILL.md).
+Session IDs from the real CLIs were not checked on Linux or macOS.
+
 ## v0.4.0 release — 2026-12-25
 
 The user requested publication after reviewing the results and limits below. The

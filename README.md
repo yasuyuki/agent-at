@@ -3,10 +3,10 @@
 Run an installed, authenticated coding agent once at a local time. The timer needs no
 external runtime. Windows 10/11 x64 is the primary target; Linux and macOS binaries are also available. [日本語](README.ja.md)
 
-**v0.4.0** — one-time reservations on Windows, Linux and macOS, including
+**v0.5.0** — one-time reservations on Windows, Linux and macOS, including
 signed-out execution on Windows, plus minimal wake requests for Codex and Claude Code.
 Download platform binaries, source and SHA-256 checksums from the
-[release page](https://github.com/yasuyuki/agent-at/releases/tag/v0.4.0).
+[release page](https://github.com/yasuyuki/agent-at/releases/tag/v0.5.0).
 Windows x64 uses `dist/agent-at.exe`; Linux x64 and macOS Intel/Apple Silicon
 archives contain `dist/agent-at`. Extract the archive before use and keep its
 location stable while reservations exist. macOS binaries are not Developer ID signed or notarized; CI runs scheduled jobs on an Intel Mac; Apple Silicon and Keychain access remain unverified.
@@ -76,7 +76,7 @@ without a result means **started / result unknown**, even after a crash; it is
 never automatically resent. This is not exactly-once model-service acceptance,
 and does not control the CLI's internal network retries.
 
-Builds after v0.4.0 add `session_id` to `result.json`, so you can open the
+Since v0.5.0, `result.json` has `session_id`, so you can open the
 conversation a job created or continue it with `--resume`. For Claude it is the
 ID agent-at passed with `--session-id`, or the one given to `--resume`; for Codex
 it is the ID in the header of `stderr.log`. A failed run can carry an ID whose
