@@ -9,7 +9,7 @@ Download platform binaries, source and SHA-256 checksums from the
 [release page](https://github.com/yasuyuki/agent-at/releases/tag/v0.3.0).
 Windows x64 uses `dist/agent-at.exe`; Linux x64 and macOS Intel/Apple Silicon
 archives contain `dist/agent-at`. Extract the archive before use and keep its
-location stable while reservations exist. macOS binaries are not Developer ID signed or notarized; native Mac execution/Keychain acceptance remains unverified.
+location stable while reservations exist. macOS binaries are not Developer ID signed or notarized; CI runs scheduled jobs on an Intel Mac; Apple Silicon and Keychain access remain unverified.
 
 The earlier `codex-at` preview remains available in the release history.
 
@@ -27,7 +27,7 @@ Windows desktop behavior remain unverified.
 ## Keep a reservation after closing the terminal (v0.3.0)
 
 The implementation for [Issue #3](https://github.com/yasuyuki/agent-at/issues/3)
-adds `--persist`, `--list`, and `--remove`, available in v0.3.0. Windows native registration/execution/cleanup passed at `f9d96de`; terminal-close/reboot/lock checks remain pending.
+adds `--persist`, `--list`, and `--remove`, available in v0.3.0. CI runs real jobs in each operating system's own scheduler; reboot and lock-screen checks remain pending.
 See [verification](docs/VERIFICATION.md#persistent-jobs--issue-3).
 
 ```powershell
@@ -44,7 +44,7 @@ successful registration you may close all terminals; there is no waiting
 agent-at process. The PC must be on and awake, with the **same user signed in**
 at the scheduled time. A locked screen is supported; being powered on without
 sign-in is insufficient. Reservations survive a PC restart if the user signs
-in before the time. Native terminal-close/restart/lock acceptance remains pending.
+in before the time.
 There is no catch-up after power-off, sleep or sign-out, no wake-from-sleep,
 repeat trigger or automatic retry. `--at` is required even with resume; the
 resolved date, seconds and UTC offset are saved once. If the time passes during
@@ -106,8 +106,10 @@ That is the only accepted source; a flag, file, environment variable or
 redirected input is refused, so the credential never reaches a command line or a
 shell history. Task Scheduler stores it, agent-at does not: it is absent from
 the job record, the logs and every error message. Administrator rights,
-elevation and a new service are still not required, but the account does need
-the OS to permit a non-interactive logon for it, which registration proves.
+elevation and a new service are still not required, but the account needs the
+Windows right **Log on as a batch job**. Registration performs that logon once
+before saving anything, so a missing right or a wrong password is reported
+immediately. A Windows Hello PIN is not the account password.
 
 **Changing the Windows password afterwards disables saved password-logon tasks
 silently.** That failure happens before agent-at starts, so no job record, log
@@ -117,8 +119,8 @@ affected jobs after a password change.
 Nothing else about the contract changes: least privilege, always headless, one
 time trigger, no catch-up, no wake-from-sleep, no repeat and no retry. `--list`
 marks these jobs as `password logon`. Linux and macOS reject `--logon password`;
-a systemd user manager needs its own lingering configuration instead. This mode
-has no native acceptance yet.
+a systemd user manager needs its own lingering configuration instead.
+Why a stored password: [ADR 0001](docs/adr/0001-password-logon-for-signed-out-jobs.md).
 
 ## Linux and macOS persistent reservations (v0.3.0)
 

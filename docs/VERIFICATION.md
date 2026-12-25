@@ -141,51 +141,50 @@ task. Windows backend tests assert the credential and `TASK_LOGON_PASSWORD` are
 sent only for a password job, that a password job without a password is refused,
 and that an interactive job carrying a password is refused.
 
-### Native checks already run on Windows
+### Native acceptance
 
-Go 1.27.1 windows/amd64, non-elevated standard user, `go build ./...`, `go vet
-./...` and `go test ./...` from the branch worktree. The suite passes except
-`TestDarwinSubscriptionStatus/claude_subscription`, which fails identically on
-unmodified main on this host and is unrelated to this change; it is recorded in
-`ISSUES.md`.
+The CI job `signed-out Windows` creates a local standard account that has never
+signed in and runs `TestPersistentPasswordLogonNative` as that account from a
+batch task, so none of its jobs can find an interactive session.
 
-A build of the branch was then exercised as a real Task Scheduler client:
+| Claim | Observation |
+| --- | --- |
+| Runs while signed out | The password job produced one result, exit 23 from the fixture, and its logs |
+| The account really had no session | An interactive job due at the same time never started |
+| Read-back | Windows reported the owner as the SID and `LogonType` as `Password` |
+| Wrong password | Refused by the logon check, with no job folder left |
+| Missing "Log on as a batch job" right | Refused by the logon check (`TestBatchLogonRightNative`) |
+| Password changed after registration | The job never started and stayed reserved |
+| Credential storage | The password is absent from the request, result and both logs |
+| Removal | OS task and private data gone for all three jobs |
 
-- `--logon elevated` is refused as an unknown mode, and `--logon password`
-  without `--persist` is refused, both before any state is created.
-- `--logon password` with redirected stdin is refused with the console
-  requirement instead of reading the pipe, proving the credential cannot be fed
-  from a script.
-- A default `--logon interactive` reservation still registers, reads back as
-  `OS registered` in `--list`, and `--remove` deletes both the task and the
-  private payload, leaving no scheduled task and no job directory. This is the
-  regression check for moving the PowerShell helper to a structured request with
-  an explicit logon type.
+`TestLogonPasswordPromptDoesNotEcho` types into a real hidden console and reads
+the screen back: the prompt is shown, the password is not, and the console mode
+is restored. It fails when echo is left enabled.
 
-### Native acceptance still required
+Not covered: an actual PC restart to the sign-in screen, and a Microsoft or
+domain account.
 
-Each remaining item needs the account password typed at a console, which the
-maintainer must do; an agent session cannot supply it.
+## Native schedulers in CI
 
-1. Register with `--logon password` on Windows. Confirm the prompt does not echo,
-   and that the password is absent from the child process command line, from
-   `request.json`, from `stdout.log`/`stderr.log` and from any error text.
-2. Confirm the registration read-back passes, that is `--list` reports
-   `OS registered` and marks the job `password logon`. Task Scheduler may
-   normalize `UserId` to the account name and may report either accepted logon
-   type; both are accepted by design and the observed values must be recorded.
-3. Confirm `--remove JOB_ID` deletes the task and the private payload.
-4. Confirm a wrong password fails registration with a clear message and leaves no
-   job directory, and that redirected stdin is refused rather than read.
-5. On a disposable VM, or on a PC with explicit authorization to sign out:
-   register a short-future password job, sign out, let the time pass, sign back
-   in and confirm exactly one result with its logs and exit code, produced while
-   signed out. Register an interactive job in the same session and confirm it
-   still behaves as released.
-6. Change the Windows password after registering a password job and record that
-   the task fails before agent-at starts, leaving the job reserved with no result.
+The `native scheduler` jobs register a real one-time job, let the registering
+process exit, and check one execution, its logs and result, refusal of a second
+start, and public removal. They pass on Windows Task Scheduler, a Linux systemd
+user manager and a macOS 15 Intel launchd GUI domain, each from a folder whose
+name holds Japanese, a space, `$` and `%`. This supersedes the statements below
+that native Linux and macOS execution is unverified.
 
-Until items 1 to 6 are returned, this mode is implemented and unit-checked only.
+They found three defects present in v0.3.0, now fixed with regression tests:
+
+- Linux: a space in the folder holding agent-at produced a job that registered
+  and never ran.
+- Windows, elevated administrator: every registration was refused, because new
+  folders were owned by Administrators.
+- Windows: registration reported failure when Task Scheduler returned the start
+  time in another notation or offset, for example on a PC set to UTC.
+
+Not covered: PC restart, lock screen, suspend, Apple Silicon, macOS Keychain
+access and real model requests on Linux or macOS schedulers.
 
 ## Persistent jobs / Issue #3
 

@@ -1,9 +1,9 @@
 [
   { "app": "github-actions", "name": "test (ubuntu-latest)" },
   { "app": "github-actions", "name": "test (windows-latest)" },
-  { "app": "github-actions", "name": "test (macos-latest)" },
+  { "app": "github-actions", "name": "test (macos-15-intel)" },
   { "app": "github-actions", "name": "native scheduler (ubuntu-latest)" },
   { "app": "github-actions", "name": "native scheduler (windows-latest)" },
-  { "app": "github-actions", "name": "native scheduler (macos-latest)" },
+  { "app": "github-actions", "name": "native scheduler (macos-15-intel)" },
   { "app": "github-actions", "name": "signed-out Windows" }
 ]
